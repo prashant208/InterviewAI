@@ -1,20 +1,78 @@
-# React + Vite
+# Interview AI 🚀
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Interview AI is a modern, full-stack application designed to help software engineers prepare for technical interviews through AI-powered simulations, customized roadmaps, and deep skill gap analysis.
 
-Currently, two official plugins are available:
+## ✨ Key Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+- **🤖 AI Interview Simulation**: Practice with a realistic AI interviewer that adapts to your responses and provides instant feedback.
+- **🗺️ Custom SDE Roadmaps**: Get a personalized learning path tailored to your target role and current skill level.
+- **📊 Skill Gap Analysis**: Detailed visualization of your strengths and weaknesses to help you focus your preparation.
+- **💻 Interactive Code Editor**: Solve problems directly in the browser using the integrated Monaco Editor.
+- **📈 Progress Tracking**: Monitor your improvement over time with dynamic charts and analytics.
 
-## React Compiler
+## 🛠️ Tech Stack
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+### Frontend
+- **Framework**: [React 19](https://react.dev/)
+- **Bundler**: [Vite](https://vitejs.dev/)
+- **Animations**: [Framer Motion](https://www.framer.com/motion/)
+- **Charts**: [Recharts](https://recharts.org/)
+- **Editor**: [@monaco-editor/react](https://github.com/suren-atoyan/monaco-react)
 
-## Expanding the ESLint configuration
+### Backend
+- **Framework**: [FastAPI](https://fastapi.tiangolo.com/)
+- **Language**: Python 3.x
+- **Validation**: [Pydantic](https://docs.pydantic.dev/)
+- **Server**: [Uvicorn](https://www.uvicorn.org/)
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
-# interview.ai
-# interviewai
-# interviewai
-# interviewai
+## 🚀 Getting Started
+
+### Prerequisites
+- Node.js (v18+)
+- Python (v3.10+)
+
+### Backend Setup
+1. Navigate to the `backend` directory:
+   ```bash
+   cd backend
+   ```
+2. Create and activate a virtual environment:
+   ```bash
+   python -m venv venv
+   source venv/bin/activate  # On Windows: venv\Scripts\activate
+   ```
+3. Install dependencies:
+   ```bash
+   pip install -r requirements.txt
+   ```
+4. Run the backend server:
+   ```bash
+   uvicorn main:app --reload
+   ```
+
+### Frontend Setup
+1. Navigate to the root directory:
+   ```bash
+   cd .. # if you are in backend
+   ```
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
+3. Run the development server:
+   ```bash
+   npm run dev
+   ```
+
+## 📂 Project Structure
+
+- `src/`: React frontend source code.
+  - `components/`: Reusable UI components.
+  - `pages/`: Page-level components.
+  - `api.js/`: Frontend API client logic.
+- `backend/`: FastAPI backend source code.
+  - `routers/`: API route handlers.
+  - `data/`: Mock data or database storage logic.
+- `public/`: Static assets.
+
+---
