@@ -3,7 +3,7 @@ import Button from './Button';
 import CodeEditor from './CodeEditor';
 import { recordSkillGapAttempt } from '../api';
 
-const QuestionViewer = ({ question, onBack, allowedLanguages, onSkillGapUpdated }) => {
+const QuestionViewer = ({ question, onBack, allowedLanguages, onSkillGapUpdated, theme }) => {
     const [showAnswer, setShowAnswer] = useState(false);
     const [lastResult, setLastResult] = useState(null);
     const [latestAnswer, setLatestAnswer] = useState('');
@@ -61,6 +61,7 @@ const QuestionViewer = ({ question, onBack, allowedLanguages, onSkillGapUpdated 
                         questionId={question.id}
                         allowedLanguages={allowedLanguages}
                         onCodeChange={(value) => setLatestAnswer(value)}
+                        theme={theme}
                     />
                 )}
 

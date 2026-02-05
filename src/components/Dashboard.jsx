@@ -1,26 +1,31 @@
-import React, { useEffect, useState } from 'react';
-import StatsCard from './StatsCard';
-import Card from './Card';
-import { fetchUserDashboard, fetchBookmarks, fetchSDEQuestions } from '../api';
+import {
+    Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer,
+    BarChart, Bar, XAxis, YAxis, Tooltip, Cell,
+    LineChart, Line, CartesianGrid
+} from 'recharts';
+import { fetchUserDashboard, fetchBookmarks, fetchSDEQuestions, fetchUserActivity } from '../api';
 
 const Dashboard = ({ weakConcepts = [], misconceptions = [], onResetSkillGap }) => {
     const [stats, setStats] = useState(null);
     const [bookmarks, setBookmarks] = useState([]);
-    const [questions, setQuestions] = useState([]); // Needed to show details for bookmarks
+    const [questions, setQuestions] = useState([]);
+    const [activity, setActivity] = useState([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
         const loadDashboardData = async () => {
             setLoading(true);
             try {
-                const [dashboardData, bookmarkIds, sdeData] = await Promise.all([
+                const [dashboardData, bookmarkIds, sdeData, activityData] = await Promise.all([
                     fetchUserDashboard(),
                     fetchBookmarks(),
-                    fetchSDEQuestions()
+                    fetchSDEQuestions(),
+                    fetchUserActivity()
                 ]);
                 setStats(dashboardData);
                 setBookmarks(bookmarkIds);
                 setQuestions(sdeData);
+                setActivity(activityData);
             } catch (err) {
                 console.error("Failed to load dashboard data", err);
             } finally {
@@ -30,17 +35,20 @@ const Dashboard = ({ weakConcepts = [], misconceptions = [], onResetSkillGap }) 
         loadDashboardData();
     }, []);
 
-    if (loading) return <div style={{ padding: '2rem', textAlign: 'center', color: '#888' }}>Loading dashboard...</div>;
+    if (loading) return <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--color-text-secondary)' }}>Loading dashboard...</div>;
+    if (!stats) return <div style={{ padding: '2rem' }}>Error loading stats.</div>;
 
-    if (!stats) return <div style={{ padding: '2rem' }}>Error loading stats. Is the backend running?</div>;
-
-    // Filter bookmarked questions (Simple matched by ID for SDE questions)
-    // Note: Local/AI-ML questions aren't in this list yet, but SDE ones will work.
     const todoList = questions.filter(q => bookmarks.includes(q.id));
+    const radarData = stats.skills.map(s => ({ subject: s.name, A: s.score, fullMark: 100 }));
+
+    // Format activity for LineChart (only interview scores)
+    const chartData = activity
+        .filter(a => a.type === 'interview')
+        .map(a => ({ date: a.date, score: a.score }));
 
     return (
         <div style={{ animation: 'fadeIn 0.5s ease' }}>
-            <h2 style={{ fontSize: '2rem', marginBottom: '1.5rem' }}>Dashboard</h2>
+            <h2 className="text-gradient" style={{ fontSize: '2.5rem', fontWeight: 800, marginBottom: '2rem' }}>Experience Dashboard</h2>
 
             {/* Overview Cards */}
             <div style={{
@@ -69,82 +77,81 @@ const Dashboard = ({ weakConcepts = [], misconceptions = [], onResetSkillGap }) 
                 />
             </div>
 
-            {/* Todo List Section */}
-            <div style={{ marginBottom: '3rem' }}>
-                <h3 style={{ fontSize: '1.5rem', marginBottom: '1.5rem' }}>My Todo List 📌</h3>
-                {todoList.length === 0 ? (
-                    <div style={{
-                        padding: '2rem',
-                        border: '1px dashed var(--color-border)',
-                        borderRadius: '8px',
-                        textAlign: 'center',
-                        color: 'var(--color-text-secondary)'
-                    }}>
-                        No bookmarks yet. Go to Practice and save some questions!
-                    </div>
-                ) : (
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1.5rem' }}>
-                        {todoList.map(q => (
-                            <Card
-                                key={q.id}
-                                title={q.title}
-                                description={q.question.substring(0, 50) + '...'}
-                                icon="📝"
-                                className="question-card"
-                            >
-                                <div style={{ marginTop: 'auto', paddingTop: '0.5rem' }}>
-                                    <span style={{ fontSize: '0.8rem', color: '#F59E0B' }}>★ Saved</span>
-                                </div>
-                            </Card>
-                        ))}
-                    </div>
-                )}
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', gap: '2rem' }}>
-                {/* Skill Progress */}
-                <div style={{
-                    background: 'var(--color-bg-card)',
-                    padding: '1.5rem',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--color-border)'
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', gap: '2rem', marginBottom: '3rem' }}>
+                {/* Skill Radar Chart */}
+                <div className="glass" style={{
+                    padding: '2rem',
+                    borderRadius: 'var(--radius-lg)',
+                    minHeight: '400px'
                 }}>
-                    <h3 style={{ marginBottom: '1.5rem', fontSize: '1.2rem' }}>Skill Proficiency</h3>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem' }}>
-                        {stats.skills.map(skill => (
-                            <div key={skill.name}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.4rem', fontSize: '0.9rem' }}>
-                                    <span>{skill.name}</span>
-                                    <span style={{ color: 'var(--color-text-secondary)' }}>{skill.score}%</span>
-                                </div>
-                                <div style={{
-                                    height: '8px',
-                                    background: 'rgba(255,255,255,0.1)',
-                                    borderRadius: '4px',
-                                    overflow: 'hidden'
-                                }}>
-                                    <div style={{
-                                        height: '100%',
-                                        width: `${skill.score}%`,
-                                        background: skill.color,
-                                        borderRadius: '4px',
-                                        transition: 'width 1s ease-out'
-                                    }} />
-                                </div>
-                            </div>
-                        ))}
+                    <h3 style={{ marginBottom: '2rem', fontSize: '1.25rem', fontWeight: 700 }}>Skill Fingerprint</h3>
+                    <div style={{ width: '100%', height: '300px' }}>
+                        <ResponsiveContainer width="100%" height="100%">
+                            <RadarChart cx="50%" cy="50%" outerRadius="80%" data={radarData}>
+                                <PolarGrid stroke="var(--color-border)" />
+                                <PolarAngleAxis dataKey="subject" tick={{ fill: 'var(--color-text-secondary)', fontSize: 12 }} />
+                                <PolarRadiusAxis angle={30} domain={[0, 100]} tick={false} axisLine={false} />
+                                <Radar
+                                    name="Score"
+                                    dataKey="A"
+                                    stroke="var(--color-accent-primary)"
+                                    fill="var(--color-accent-primary)"
+                                    fillOpacity={0.3}
+                                />
+                            </RadarChart>
+                        </ResponsiveContainer>
                     </div>
                 </div>
 
-                {/* Skill Gap Analysis */}
-                <div style={{
-                    background: 'var(--color-bg-card)',
-                    padding: '1.5rem',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--color-border)'
+                {/* Performance Trend Chart */}
+                <div className="glass" style={{
+                    padding: '2rem',
+                    borderRadius: 'var(--radius-lg)',
+                    minHeight: '400px'
+                }}>
+                    <h3 style={{ marginBottom: '2rem', fontSize: '1.25rem', fontWeight: 700 }}>Performance Trend</h3>
+                    <div style={{ width: '100%', height: '300px' }}>
+                        <ResponsiveContainer width="100%" height="100%">
+                            <LineChart data={chartData}>
+                                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
+                                <XAxis
+                                    dataKey="date"
+                                    tick={{ fill: 'var(--color-text-secondary)', fontSize: 10 }}
+                                    axisLine={false}
+                                    tickLine={false}
+                                />
+                                <YAxis
+                                    domain={[0, 100]}
+                                    tick={{ fill: 'var(--color-text-secondary)', fontSize: 10 }}
+                                    axisLine={false}
+                                    tickLine={false}
+                                />
+                                <Tooltip
+                                    contentStyle={{ background: 'var(--color-bg-card)', border: '1px solid var(--color-border)', borderRadius: '8px' }}
+                                    itemStyle={{ color: 'var(--color-accent-primary)' }}
+                                />
+                                <Line
+                                    type="monotone"
+                                    dataKey="score"
+                                    stroke="var(--color-accent-primary)"
+                                    strokeWidth={3}
+                                    dot={{ r: 4, fill: 'var(--color-accent-primary)', strokeWidth: 2, stroke: 'var(--color-bg-main)' }}
+                                    activeDot={{ r: 6, strokeWidth: 0 }}
+                                />
+                            </LineChart>
+                        </ResponsiveContainer>
+                    </div>
+                </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', gap: '2rem', marginBottom: '3rem' }}>
+                {/* Skill Gap Analysis (Moved below) */}
+                <div className="glass" style={{
+                    padding: '2rem',
+                    borderRadius: 'var(--radius-lg)'
                 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-                        <h3 style={{ fontSize: '1.2rem' }}>Skill Gap Analysis</h3>
+                        <h3 style={{ fontSize: '1.25rem', fontWeight: 700 }}>Intelligent Gap Analysis</h3>
                         {onResetSkillGap && (
                             <button
                                 onClick={onResetSkillGap}
@@ -162,90 +169,95 @@ const Dashboard = ({ weakConcepts = [], misconceptions = [], onResetSkillGap }) 
                         )}
                     </div>
                     {weakConcepts.length === 0 ? (
-                        <div style={{ color: 'var(--color-text-secondary)' }}>
-                            No gaps yet. Mark questions as correct/needs work to build insights.
+                        <div style={{ color: 'var(--color-text-secondary)', textAlign: 'center', padding: '2rem 0' }}>
+                            <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>📈</div>
+                            No gaps detected yet. Start practicing to generate insights.
                         </div>
                     ) : (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                            <div style={{ color: 'var(--color-text-secondary)' }}>
-                                You struggle with {weakConcepts.slice(0, 2).map((item) => item.concept).join(' & ')}.
-                            </div>
-                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                        <div style={{ display: 'grid', gap: '1.25rem' }}>
+                            <p style={{ color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>
+                                Our AI detected consistent weaknesses in <strong>{weakConcepts.slice(0, 2).map((item) => item.concept).join(' & ')}</strong>.
+                            </p>
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem' }}>
                                 {weakConcepts.map((item) => (
                                     <span
                                         key={item.concept}
                                         style={{
-                                            fontSize: '0.75rem',
-                                            padding: '0.25rem 0.6rem',
-                                            borderRadius: '999px',
-                                            background: 'rgba(16, 185, 129, 0.15)',
-                                            border: '1px solid rgba(16, 185, 129, 0.5)',
-                                            color: '#10B981'
+                                            fontSize: '0.8rem',
+                                            padding: '0.4rem 0.8rem',
+                                            borderRadius: 'var(--radius-full)',
+                                            background: 'var(--color-accent-soft)',
+                                            border: '1px solid var(--color-accent-soft-border)',
+                                            color: 'var(--color-accent-primary)',
+                                            fontWeight: 600
                                         }}
                                     >
-                                        {item.concept}
+                                        Focus: {item.concept}
                                     </span>
                                 ))}
                             </div>
-                            <div style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>
-                                Roadmaps highlight these areas as Focus.
+                        </div>
+                    )}
+                </div>
+
+                {/* Interview Stats Card (New) */}
+                <div className="glass" style={{ padding: '2rem', borderRadius: 'var(--radius-lg)' }}>
+                    <h3 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '1.5rem' }}>Session Insights</h3>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                        <div style={{ padding: '1rem', background: 'var(--color-input-bg)', borderRadius: 'var(--radius-md)', textAlign: 'center' }}>
+                            <div style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--color-accent-primary)' }}>
+                                {activity.filter(a => a.type === 'interview').length}
                             </div>
+                            <div style={{ fontSize: '0.7rem', color: 'var(--color-text-secondary)', textTransform: 'uppercase' }}>Interviews Done</div>
                         </div>
-                    )}
+                        <div style={{ padding: '1rem', background: 'var(--color-input-bg)', borderRadius: 'var(--radius-md)', textAlign: 'center' }}>
+                            <div style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--color-success)' }}>
+                                {Math.round(activity.filter(a => a.type === 'interview').reduce((acc, curr) => acc + curr.score, 0) / (activity.filter(a => a.type === 'interview').length || 1))}%
+                            </div>
+                            <div style={{ fontSize: '0.7rem', color: 'var(--color-text-secondary)', textTransform: 'uppercase' }}>Avg Score</div>
+                        </div>
+                    </div>
                 </div>
+            </div>
 
-                {/* Misconception Signals */}
-                <div style={{
-                    background: 'var(--color-bg-card)',
-                    padding: '1.5rem',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--color-border)'
-                }}>
-                    <h3 style={{ marginBottom: '1.5rem', fontSize: '1.2rem' }}>Common Misconceptions</h3>
-                    {misconceptions.length === 0 ? (
-                        <div style={{ color: 'var(--color-text-secondary)' }}>
-                            No misconception signals yet.
-                        </div>
-                    ) : (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                            {misconceptions.map((item) => (
-                                <div key={item.label} style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--color-text-secondary)' }}>
-                                    <span>{item.label}</span>
-                                    <span style={{ color: 'var(--color-text-primary)' }}>{item.count}</span>
+            {/* Todo List Section */}
+            <div style={{ marginBottom: '3rem' }}>
+                <h3 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '1.5rem' }}>My Interview Todo 📌</h3>
+                {todoList.length === 0 ? (
+                    <div className="glass" style={{
+                        padding: '3rem',
+                        borderRadius: 'var(--radius-lg)',
+                        textAlign: 'center',
+                        color: 'var(--color-text-secondary)'
+                    }}>
+                        <div style={{ fontSize: '2.5rem', marginBottom: '1rem' }}>🔖</div>
+                        No bookmarks yet. Save questions for later review.
+                    </div>
+                ) : (
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '1.5rem' }}>
+                        {todoList.map(q => (
+                            <Card
+                                key={q.id}
+                                title={q.title}
+                                description={q.question.substring(0, 80) + '...'}
+                                className="question-card"
+                            >
+                                <div style={{ marginTop: 'auto', paddingTop: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-warning)' }}>SAVED FOR REVIEW</span>
+                                    <div style={{
+                                        fontSize: '0.7rem',
+                                        padding: '0.2rem 0.5rem',
+                                        background: 'var(--color-pill-bg)',
+                                        borderRadius: '4px',
+                                        color: q.difficulty === 'Easy' ? 'var(--color-success)' : q.difficulty === 'Medium' ? 'var(--color-warning)' : 'var(--color-error)'
+                                    }}>
+                                        {q.difficulty}
+                                    </div>
                                 </div>
-                            ))}
-                        </div>
-                    )}
-                </div>
-
-                {/* Activity (Simple Heatmap Mock) */}
-                <div style={{
-                    background: 'var(--color-bg-card)',
-                    padding: '1.5rem',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--color-border)'
-                }}>
-                    <h3 style={{ marginBottom: '1.5rem', fontSize: '1.2rem' }}>Recent Activity</h3>
-                    <div style={{ display: 'flex', gap: '4px', alignItems: 'flex-end', height: '150px', paddingTop: '20px' }}>
-                        {stats.recent_activity.map((day, i) => (
-                            <div
-                                key={i}
-                                title={`${day.date}: ${day.count} problems`}
-                                style={{
-                                    flex: 1,
-                                    background: day.count > 0 ? 'var(--color-accent-primary)' : 'rgba(255,255,255,0.05)',
-                                    height: `${Math.max(10, day.count * 20)}%`, // Mock scaling
-                                    borderRadius: '2px',
-                                    opacity: day.count > 0 ? Math.min(1, 0.4 + (day.count * 0.1)) : 1,
-                                    transition: 'height 0.3s ease'
-                                }}
-                            />
+                            </Card>
                         ))}
                     </div>
-                    <div style={{ marginTop: '1rem', fontSize: '0.8rem', color: 'var(--color-text-secondary)', textAlign: 'center' }}>
-                        Last 7 Days
-                    </div>
-                </div>
+                )}
             </div>
         </div>
     );

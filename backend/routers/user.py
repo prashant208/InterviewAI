@@ -52,3 +52,9 @@ async def get_dashboard_stats():
             {"date": "2024-03-16", "count": 3}, # Today
         ]
     }
+
+@router.get("/activity")
+async def get_user_activity():
+    """Get history of interview scores and practice activity."""
+    from backend.data.store import user_activity
+    return user_activity

@@ -2,7 +2,7 @@ import React from 'react';
 
 const Roadmap = ({ data, title, icon, accentColor = 'var(--color-accent-primary)', priorityConcepts = [], onPathSelect }) => {
     if (!data || data.length === 0) {
-        return <div style={{ padding: '1rem', color: '#888' }}>No roadmap data available.</div>;
+        return <div style={{ padding: '1rem', color: 'var(--color-text-secondary)' }}>No roadmap data available.</div>;
     }
 
     const normalizedPriority = priorityConcepts
@@ -108,7 +108,7 @@ const Roadmap = ({ data, title, icon, accentColor = 'var(--color-accent-primary)
                                         onClick={() => onPathSelect?.(step.name)}
                                         style={{
                                             padding: '0.9rem',
-                                            background: isPriority ? 'rgba(16, 185, 129, 0.1)' : 'var(--color-bg-card)',
+                                            background: isPriority ? 'var(--color-success-soft)' : 'var(--color-bg-card)',
                                             border: `1px solid ${accentColor}`,
                                             borderRadius: '12px',
                                             cursor: onPathSelect ? 'pointer' : 'default',
@@ -128,7 +128,7 @@ const Roadmap = ({ data, title, icon, accentColor = 'var(--color-accent-primary)
                                             width: '30px',
                                             height: '30px',
                                             borderRadius: '10px',
-                                            background: '#252529',
+                                            background: 'var(--color-input-bg)',
                                             border: `2px solid ${accentColor}`,
                                             display: 'flex',
                                             alignItems: 'center',
@@ -147,9 +147,9 @@ const Roadmap = ({ data, title, icon, accentColor = 'var(--color-accent-primary)
                                                             fontSize: '0.65rem',
                                                             padding: '0.1rem 0.4rem',
                                                             borderRadius: '999px',
-                                                            background: 'rgba(16, 185, 129, 0.2)',
-                                                            color: '#10B981',
-                                                            border: '1px solid rgba(16, 185, 129, 0.5)'
+                                                            background: 'var(--color-success-soft)',
+                                                            color: 'var(--color-success)',
+                                                            border: '1px solid var(--color-success)'
                                                         }}
                                                     >
                                                         Focus

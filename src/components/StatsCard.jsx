@@ -30,7 +30,7 @@ const StatsCard = ({ title, value, subtext, icon, trend }) => {
 
             {trend && (
                 <div style={{
-                    color: trend > 0 ? 'var(--color-success)' : '#ef4444',
+                    color: trend > 0 ? 'var(--color-success)' : 'var(--color-error)',
                     fontSize: '0.8rem',
                     display: 'flex',
                     alignItems: 'center',

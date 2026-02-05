@@ -9,9 +9,29 @@ import { categories, questions as localQuestions } from './data/questions';
 import { fetchSDEQuestions, fetchBookmarks, toggleBookmark, fetchRoadmap, fetchQuestionsByCategory, fetchSkillGapAnalysis, resetSkillGap } from './api';
 import RoadmapList from './components/RoadmapList';
 
+import { motion, AnimatePresence } from 'framer-motion';
 import Dashboard from './components/Dashboard';
 
+const pageVariants = {
+  initial: { opacity: 0, y: 10 },
+  animate: { opacity: 1, y: 0 },
+  exit: { opacity: 0, y: -10 }
+};
+
+
 function App() {
+  const getInitialTheme = () => {
+    if (typeof window === 'undefined') {
+      return 'dark';
+    }
+    const stored = window.localStorage.getItem('theme');
+    if (stored === 'light' || stored === 'dark') {
+      return stored;
+    }
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  };
+
+  const [theme, setTheme] = useState(getInitialTheme);
   const [currentView, setCurrentView] = useState('home'); // 'home' | 'dashboard'
   const [currentCategory, setCurrentCategory] = useState(null);
   const [currentQuestion, setCurrentQuestion] = useState(null);
@@ -79,6 +99,11 @@ function App() {
   useEffect(() => {
     fetchBookmarks().then(setBookmarks).catch(console.error);
   }, []);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    window.localStorage.setItem('theme', theme);
+  }, [theme]);
 
   useEffect(() => {
     if (currentCategory === 'sde' && sdeQuestions.length === 0) {
@@ -191,6 +216,10 @@ function App() {
     setCurrentQuestion(question);
   };
 
+  const handleToggleTheme = () => {
+    setTheme(prev => (prev === 'dark' ? 'light' : 'dark'));
+  };
+
   const handleBackToHome = () => {
     setCurrentCategory(null);
     setCurrentQuestion(null);
@@ -236,357 +265,375 @@ function App() {
   const pagedQuestions = displayQuestions.slice((page - 1) * pageSize, page * pageSize);
 
   return (
-    <Layout currentView={currentView} onNavigate={handleNavigate}>
-      {/* View: Dashboard */}
-      {currentView === 'dashboard' && (
-        <Dashboard
-          weakConcepts={weakConcepts}
-          misconceptions={misconceptions}
-          onResetSkillGap={async () => {
-            try {
-              await resetSkillGap();
-              setWeakConcepts([]);
-              setMisconceptions([]);
-            } catch (err) {
-              console.error('Failed to reset skill gap', err);
-            }
-          }}
-        />
-      )}
-
-      {/* View: Interview */}
-      {currentView === 'interview' && <InterviewMode />}
-
-      {/* View: Articles */}
-      {currentView === 'articles' && <ArticlesHub />}
-
-      {/* View: Roadmap */}
-      {currentView === 'roadmap' && (
-        <div style={{ animation: 'fadeIn 0.5s ease' }}>
-          {!roadmapRoleId && (
-            <RoadmapList
-              tracks={roadmapTracks}
-              onSelect={async (roleId) => {
-                setRoadmapRoleId(roleId);
-                setRoadmapLoading(true);
-                setRoadmapError(null);
+    <Layout
+      currentView={currentView}
+      onNavigate={handleNavigate}
+      theme={theme}
+      onToggleTheme={handleToggleTheme}
+    >
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={currentView + (currentCategory || '') + (currentQuestion?.id || '') + (roadmapRoleId || '')}
+          variants={pageVariants}
+          initial="initial"
+          animate="animate"
+          exit="exit"
+          transition={{ duration: 0.3, ease: "easeInOut" }}
+        >
+          {/* View: Dashboard */}
+          {currentView === 'dashboard' && (
+            <Dashboard
+              weakConcepts={weakConcepts}
+              misconceptions={misconceptions}
+              onResetSkillGap={async () => {
                 try {
-                  const data = await fetchRoadmap(roleId);
-                  setRoadmapData(data);
+                  await resetSkillGap();
+                  setWeakConcepts([]);
+                  setMisconceptions([]);
                 } catch (err) {
-                  console.error(err);
-                  setRoadmapError('Failed to load roadmap. Make sure backend is running.');
-                } finally {
-                  setRoadmapLoading(false);
+                  console.error('Failed to reset skill gap', err);
                 }
               }}
             />
           )}
 
-          {roadmapRoleId && (
-            <div>
-              <button
-                onClick={() => {
-                  setRoadmapRoleId(null);
-                  setRoadmapData([]);
-                  setRoadmapError(null);
-                }}
-                style={{
-                  background: 'transparent',
-                  border: '1px solid var(--color-border)',
-                  color: 'var(--color-text-secondary)',
-                  padding: '0.4rem 0.8rem',
-                  borderRadius: '8px',
-                  marginBottom: '1rem'
-                }}
-              >
-                ← Back to Roadmaps
-              </button>
+          {/* View: Interview */}
+          {currentView === 'interview' && <InterviewMode />}
 
-              {roadmapLoading && <div style={{ padding: '1rem', color: '#888' }}>Loading roadmap...</div>}
-              {roadmapError && (
-                <div
-                  style={{
-                    padding: '1rem',
-                    background: 'rgba(239, 68, 68, 0.1)',
-                    border: '1px solid #ef4444',
-                    borderRadius: '8px',
-                    color: '#ef4444',
-                    marginBottom: '1.5rem'
-                  }}
-                >
-                  {roadmapError}
-                </div>
-              )}
-              {!roadmapLoading && !roadmapError && (
-                <Roadmap
-                  key={roadmapRoleId}
-                  title={roadmapTracks.find((track) => track.id === roadmapRoleId)?.title || 'Roadmap'}
-                  icon={roadmapTracks.find((track) => track.id === roadmapRoleId)?.icon}
-                  accentColor={roadmapTracks.find((track) => track.id === roadmapRoleId)?.accentColor}
-                  data={roadmapData}
-                  priorityConcepts={weakConcepts}
-                  onPathSelect={(stepName) => {
-                    const roleToCategory = {
-                      sde: 'sde',
-                      ai_engineer: 'ai-ml',
-                      ml_engineer: 'ai-ml',
-                      data_scientist: 'data-science',
-                      devops: 'devops'
-                    };
-                    console.log("Filtering by", stepName);
-                    setCurrentView('home');
-                    setCurrentCategory(roleToCategory[roadmapRoleId] || 'sde');
-                    setCurrentQuestion(null);
-                    setQuestionFilter(stepName);
-                    // Ideally we would set a filter state here to show only specific questions
+          {/* View: Articles */}
+          {currentView === 'articles' && <ArticlesHub />}
+
+          {/* View: Roadmap */}
+          {currentView === 'roadmap' && (
+            <div>
+              {!roadmapRoleId && (
+                <RoadmapList
+                  tracks={roadmapTracks}
+                  onSelect={async (roleId) => {
+                    setRoadmapRoleId(roleId);
+                    setRoadmapLoading(true);
+                    setRoadmapError(null);
+                    try {
+                      const data = await fetchRoadmap(roleId);
+                      setRoadmapData(data);
+                    } catch (err) {
+                      console.error(err);
+                      setRoadmapError('Failed to load roadmap. Make sure backend is running.');
+                    } finally {
+                      setRoadmapLoading(false);
+                    }
                   }}
                 />
               )}
-            </div>
-          )}
-        </div>
-      )}
 
-      {/* View: Landing Page (Category Selection) */}
-      {currentView === 'home' && !currentCategory && !currentQuestion && (
-        <div style={{ textAlign: 'center', padding: '2rem 0' }}>
-          <h1 style={{ fontSize: '3rem', marginBottom: '1rem', background: 'linear-gradient(to right, #fff, #a0a0b0)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-            Choose Your Path
-          </h1>
-          <p style={{ color: 'var(--color-text-secondary)', marginBottom: '3rem', fontSize: '1.2rem' }}>
-            Select a domain to start practicing top interview questions.
-          </p>
-
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-            gap: '2rem',
-            maxWidth: '800px',
-            margin: '0 auto'
-          }}>
-            {categories.map((cat) => (
-              <Card
-                key={cat.id}
-                title={cat.title}
-                description={cat.description}
-                icon={cat.icon}
-                onClick={() => handleCategorySelect(cat.id)}
-              />
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* View: Question List */}
-      {currentView === 'home' && currentCategory && !currentQuestion && (
-        <div style={{ animation: 'fadeIn 0.3s ease' }}>
-
-          <div style={{ display: 'flex', alignItems: 'center', marginBottom: '2rem', gap: '1rem' }}>
-            <span
-              onClick={handleBackToHome}
-              style={{ cursor: 'pointer', color: 'var(--color-text-secondary)' }}
-            >
-              Categories
-            </span>
-            <span style={{ color: 'var(--color-border)' }}>/</span>
-            <span style={{ fontWeight: 600 }}>
-              {categories.find(c => c.id === currentCategory)?.title}
-            </span>
-            <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={(event) => setSearchTerm(event.target.value)}
-                placeholder="Search questions..."
-                style={{
-                  background: 'rgba(255,255,255,0.05)',
-                  border: '1px solid var(--color-border)',
-                  color: 'var(--color-text-primary)',
-                  padding: '0.35rem 0.6rem',
-                  borderRadius: '8px',
-                  minWidth: '180px'
-                }}
-              />
-              {questionFilter && (
-                <span
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.5rem',
-                    background: 'rgba(16, 185, 129, 0.15)',
-                    border: '1px solid rgba(16, 185, 129, 0.6)',
-                    color: '#10B981',
-                    padding: '0.25rem 0.6rem',
-                    borderRadius: '999px',
-                    fontSize: '0.75rem'
-                  }}
-                >
-                  Filter: {questionFilter}
-                  <button
-                    onClick={() => setQuestionFilter(null)}
-                    style={{
-                      background: 'transparent',
-                      border: 'none',
-                      color: '#10B981',
-                      cursor: 'pointer',
-                      fontSize: '0.85rem'
-                    }}
-                    title="Clear filter"
-                  >
-                    ×
-                  </button>
-                </span>
-              )}
-            </div>
-          </div>
-
-          {isDataLoading && <div style={{ color: 'var(--color-text-secondary)', textAlign: 'center', padding: '2rem' }}>Loading questions from server...</div>}
-
-          {error && (
-            <div style={{
-              padding: '1rem',
-              background: 'rgba(239, 68, 68, 0.1)',
-              border: '1px solid #ef4444',
-              borderRadius: '8px',
-              color: '#ef4444',
-              marginBottom: '2rem'
-            }}>
-              {error}
-              <div style={{ marginTop: '0.5rem', fontSize: '0.875rem' }}>
-                Is the Python backend running? Try: <code>uvicorn backend.main:app --reload</code>
-              </div>
-            </div>
-          )}
-
-          {!isDataLoading && !error && (
-            <>
-              {displayQuestions.length === 0 && (
-                <div style={{ color: 'var(--color-text-secondary)', padding: '1rem 0' }}>
-                  No questions match this filter.
+              {roadmapRoleId && (
+                <div>
                   <button
                     onClick={() => {
-                      setCurrentView('roadmap');
-                      setCurrentCategory(null);
-                      setQuestionFilter(null);
-                      setSearchTerm('');
-                      setPage(1);
+                      setRoadmapRoleId(null);
+                      setRoadmapData([]);
+                      setRoadmapError(null);
                     }}
                     style={{
-                      marginLeft: '0.75rem',
                       background: 'transparent',
                       border: '1px solid var(--color-border)',
                       color: 'var(--color-text-secondary)',
-                      padding: '0.35rem 0.7rem',
+                      padding: '0.4rem 0.8rem',
                       borderRadius: '8px',
-                      cursor: 'pointer'
+                      marginBottom: '1rem'
                     }}
                   >
-                    Back to Roadmap
+                    ← Back to Roadmaps
                   </button>
-                </div>
-              )}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1.5rem' }}>
-                {pagedQuestions.map((q) => (
-                  <Card
-                    key={q.id}
-                    title={q.title}
-                    description={q.question.substring(0, 60) + '...'}
-                    onClick={() => handleQuestionSelect(q)}
-                    onBookmark={() => handleToggleBookmark(q.id)}
-                    isBookmarked={bookmarks.includes(q.id)}
-                    className="question-card"
-                  >
-                    <div style={{ marginTop: 'auto', paddingTop: '1rem', display: 'flex', gap: '0.5rem' }}>
-                      <span style={{
-                        fontSize: '0.75rem',
-                        padding: '0.25rem 0.5rem',
-                        background: 'rgba(255,255,255,0.05)',
-                        borderRadius: '4px',
-                        color: q.difficulty === 'Easy' ? '#10B981' : q.difficulty === 'Medium' ? '#F59E0B' : '#EF4444'
-                      }}>
-                        {q.difficulty}
-                      </span>
-                      <span style={{ fontSize: '0.75rem', padding: '0.25rem 0.5rem', background: 'rgba(255,255,255,0.05)', borderRadius: '4px' }}>
-                        {q.topic}
-                      </span>
+
+                  {roadmapLoading && <div style={{ padding: '1rem', color: 'var(--color-text-secondary)' }}>Loading roadmap...</div>}
+                  {roadmapError && (
+                    <div
+                      style={{
+                        padding: '1rem',
+                        background: 'var(--color-error-soft)',
+                        border: '1px solid var(--color-error)',
+                        borderRadius: '8px',
+                        color: 'var(--color-error)',
+                        marginBottom: '1.5rem'
+                      }}
+                    >
+                      {roadmapError}
                     </div>
-                  </Card>
-                ))}
-              </div>
-              {displayQuestions.length > 0 && (
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '1.5rem' }}>
-                  <div style={{ color: 'var(--color-text-secondary)', fontSize: '0.85rem' }}>
-                    Showing {(page - 1) * pageSize + 1}-{Math.min(page * pageSize, displayQuestions.length)} of {displayQuestions.length}
-                  </div>
-                  {totalPages > 1 && (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                      <button
-                        onClick={() => setPage((prev) => Math.max(1, prev - 1))}
-                        disabled={page === 1}
-                        style={{
-                          background: 'transparent',
-                          border: '1px solid var(--color-border)',
-                          color: 'var(--color-text-secondary)',
-                          padding: '0.35rem 0.7rem',
-                          borderRadius: '8px',
-                          cursor: page === 1 ? 'not-allowed' : 'pointer',
-                          opacity: page === 1 ? 0.5 : 1
-                        }}
-                      >
-                        Prev
-                      </button>
-                      <span style={{ color: 'var(--color-text-secondary)', fontSize: '0.85rem' }}>
-                        Page {page} of {totalPages}
-                      </span>
-                      <button
-                        onClick={() => setPage((prev) => Math.min(totalPages, prev + 1))}
-                        disabled={page === totalPages}
-                        style={{
-                          background: 'transparent',
-                          border: '1px solid var(--color-border)',
-                          color: 'var(--color-text-secondary)',
-                          padding: '0.35rem 0.7rem',
-                          borderRadius: '8px',
-                          cursor: page === totalPages ? 'not-allowed' : 'pointer',
-                          opacity: page === totalPages ? 0.5 : 1
-                        }}
-                      >
-                        Next
-                      </button>
-                    </div>
+                  )}
+                  {!roadmapLoading && !roadmapError && (
+                    <Roadmap
+                      key={roadmapRoleId}
+                      title={roadmapTracks.find((track) => track.id === roadmapRoleId)?.title || 'Roadmap'}
+                      icon={roadmapTracks.find((track) => track.id === roadmapRoleId)?.icon}
+                      accentColor={roadmapTracks.find((track) => track.id === roadmapRoleId)?.accentColor}
+                      data={roadmapData}
+                      priorityConcepts={weakConcepts}
+                      onPathSelect={(stepName) => {
+                        const roleToCategory = {
+                          sde: 'sde',
+                          ai_engineer: 'ai-ml',
+                          ml_engineer: 'ai-ml',
+                          data_scientist: 'data-science',
+                          devops: 'devops'
+                        };
+                        console.log("Filtering by", stepName);
+                        setCurrentView('home');
+                        setCurrentCategory(roleToCategory[roadmapRoleId] || 'sde');
+                        setCurrentQuestion(null);
+                        setQuestionFilter(stepName);
+                        // Ideally we would set a filter state here to show only specific questions
+                      }}
+                    />
                   )}
                 </div>
               )}
-            </>
+            </div>
           )}
 
-          <div style={{ marginTop: '2rem' }}>
-            <button
-              onClick={handleBackToHome}
-              style={{
-                background: 'transparent',
-                border: '1px solid var(--color-border)',
-                color: 'var(--color-text-secondary)',
-                padding: '0.5rem 1rem',
-                borderRadius: '8px'
-              }}
-            >
-              ← Back to Categories
-            </button>
-          </div>
-        </div>
-      )}
+          {/* View: Landing Page (Category Selection) */}
+          {currentView === 'home' && !currentCategory && !currentQuestion && (
+            <div style={{ textAlign: 'center', padding: 'var(--spacing-xl) 0' }}>
+              <h1 className="text-gradient" style={{ fontSize: '3.5rem', fontWeight: 800, marginBottom: '1rem', letterSpacing: '-0.05em' }}>
+                Choose Your Path
+              </h1>
+              <p style={{ color: 'var(--color-text-secondary)', marginBottom: '4rem', fontSize: '1.25rem', maxWidth: '600px', margin: '0 auto 4rem' }}>
+                Master your next career move with domain-specific interview tracks and AI-powered simulation.
+              </p>
 
-      {/* View: Question Viewer */}
-      {currentView === 'home' && currentQuestion && (
-        <QuestionViewer
-          question={currentQuestion}
-          onBack={handleBackToList}
-          allowedLanguages={currentCategory === 'ai-ml' ? ['python'] : undefined}
-          onSkillGapUpdated={refreshSkillGap}
-        />
-      )}
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+                gap: '2.5rem',
+                maxWidth: '1000px',
+                margin: '0 auto'
+              }}>
+                {categories.map((cat) => (
+                  <Card
+                    key={cat.id}
+                    title={cat.title}
+                    description={cat.description}
+                    icon={cat.icon}
+                    onClick={() => handleCategorySelect(cat.id)}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
+
+          {/* View: Question List */}
+          {currentView === 'home' && currentCategory && !currentQuestion && (
+            <div>
+
+              <div style={{ display: 'flex', alignItems: 'center', marginBottom: '2rem', gap: '1rem' }}>
+                <span
+                  onClick={handleBackToHome}
+                  style={{ cursor: 'pointer', color: 'var(--color-text-secondary)' }}
+                >
+                  Categories
+                </span>
+                <span style={{ color: 'var(--color-border)' }}>/</span>
+                <span style={{ fontWeight: 600 }}>
+                  {categories.find(c => c.id === currentCategory)?.title}
+                </span>
+                <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                  <input
+                    type="text"
+                    value={searchTerm}
+                    onChange={(event) => setSearchTerm(event.target.value)}
+                    placeholder="Search questions..."
+                    style={{
+                      background: 'var(--color-input-bg)',
+                      border: '1px solid var(--color-border)',
+                      color: 'var(--color-text-primary)',
+                      padding: '0.35rem 0.6rem',
+                      borderRadius: '8px',
+                      minWidth: '180px'
+                    }}
+                  />
+                  {questionFilter && (
+                    <span
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.5rem',
+                        background: 'var(--color-success-soft)',
+                        border: '1px solid var(--color-success)',
+                        color: 'var(--color-success)',
+                        padding: '0.25rem 0.6rem',
+                        borderRadius: '999px',
+                        fontSize: '0.75rem'
+                      }}
+                    >
+                      Filter: {questionFilter}
+                      <button
+                        onClick={() => setQuestionFilter(null)}
+                        style={{
+                          background: 'transparent',
+                          border: 'none',
+                          color: 'var(--color-success)',
+                          cursor: 'pointer',
+                          fontSize: '0.85rem'
+                        }}
+                        title="Clear filter"
+                      >
+                        ×
+                      </button>
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {isDataLoading && <div style={{ color: 'var(--color-text-secondary)', textAlign: 'center', padding: '2rem' }}>Loading questions from server...</div>}
+
+              {error && (
+                <div style={{
+                  padding: '1rem',
+                  background: 'var(--color-error-soft)',
+                  border: '1px solid var(--color-error)',
+                  borderRadius: '8px',
+                  color: 'var(--color-error)',
+                  marginBottom: '2rem'
+                }}>
+                  {error}
+                  <div style={{ marginTop: '0.5rem', fontSize: '0.875rem' }}>
+                    Is the Python backend running? Try: <code>uvicorn backend.main:app --reload</code>
+                  </div>
+                </div>
+              )}
+
+              {!isDataLoading && !error && (
+                <>
+                  {displayQuestions.length === 0 && (
+                    <div style={{ color: 'var(--color-text-secondary)', padding: '1rem 0' }}>
+                      No questions match this filter.
+                      <button
+                        onClick={() => {
+                          setCurrentView('roadmap');
+                          setCurrentCategory(null);
+                          setQuestionFilter(null);
+                          setSearchTerm('');
+                          setPage(1);
+                        }}
+                        style={{
+                          marginLeft: '0.75rem',
+                          background: 'transparent',
+                          border: '1px solid var(--color-border)',
+                          color: 'var(--color-text-secondary)',
+                          padding: '0.35rem 0.7rem',
+                          borderRadius: '8px',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        Back to Roadmap
+                      </button>
+                    </div>
+                  )}
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1.5rem' }}>
+                    {pagedQuestions.map((q) => (
+                      <Card
+                        key={q.id}
+                        title={q.title}
+                        description={q.question.substring(0, 60) + '...'}
+                        onClick={() => handleQuestionSelect(q)}
+                        onBookmark={() => handleToggleBookmark(q.id)}
+                        isBookmarked={bookmarks.includes(q.id)}
+                        className="question-card"
+                      >
+                        <div style={{ marginTop: 'auto', paddingTop: '1rem', display: 'flex', gap: '0.5rem' }}>
+                          <span style={{
+                            fontSize: '0.75rem',
+                            padding: '0.25rem 0.5rem',
+                            background: 'var(--color-pill-bg)',
+                            borderRadius: '4px',
+                            color: q.difficulty === 'Easy' ? 'var(--color-success)' : q.difficulty === 'Medium' ? 'var(--color-warning)' : 'var(--color-error)'
+                          }}>
+                            {q.difficulty}
+                          </span>
+                          <span style={{ fontSize: '0.75rem', padding: '0.25rem 0.5rem', background: 'var(--color-pill-bg)', borderRadius: '4px' }}>
+                            {q.topic}
+                          </span>
+                        </div>
+                      </Card>
+                    ))}
+                  </div>
+                  {displayQuestions.length > 0 && (
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '1.5rem' }}>
+                      <div style={{ color: 'var(--color-text-secondary)', fontSize: '0.85rem' }}>
+                        Showing {(page - 1) * pageSize + 1}-{Math.min(page * pageSize, displayQuestions.length)} of {displayQuestions.length}
+                      </div>
+                      {totalPages > 1 && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                          <button
+                            onClick={() => setPage((prev) => Math.max(1, prev - 1))}
+                            disabled={page === 1}
+                            style={{
+                              background: 'transparent',
+                              border: '1px solid var(--color-border)',
+                              color: 'var(--color-text-secondary)',
+                              padding: '0.35rem 0.7rem',
+                              borderRadius: '8px',
+                              cursor: page === 1 ? 'not-allowed' : 'pointer',
+                              opacity: page === 1 ? 0.5 : 1
+                            }}
+                          >
+                            Prev
+                          </button>
+                          <span style={{ color: 'var(--color-text-secondary)', fontSize: '0.85rem' }}>
+                            Page {page} of {totalPages}
+                          </span>
+                          <button
+                            onClick={() => setPage((prev) => Math.min(totalPages, prev + 1))}
+                            disabled={page === totalPages}
+                            style={{
+                              background: 'transparent',
+                              border: '1px solid var(--color-border)',
+                              color: 'var(--color-text-secondary)',
+                              padding: '0.35rem 0.7rem',
+                              borderRadius: '8px',
+                              cursor: page === totalPages ? 'not-allowed' : 'pointer',
+                              opacity: page === totalPages ? 0.5 : 1
+                            }}
+                          >
+                            Next
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
+
+              <div style={{ marginTop: '2rem' }}>
+                <button
+                  onClick={handleBackToHome}
+                  style={{
+                    background: 'transparent',
+                    border: '1px solid var(--color-border)',
+                    color: 'var(--color-text-secondary)',
+                    padding: '0.5rem 1rem',
+                    borderRadius: '8px'
+                  }}
+                >
+                  ← Back to Categories
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* View: Question Viewer */}
+          {currentView === 'home' && currentQuestion && (
+            <QuestionViewer
+              question={currentQuestion}
+              onBack={handleBackToList}
+              allowedLanguages={currentCategory === 'ai-ml' ? ['python'] : undefined}
+              onSkillGapUpdated={refreshSkillGap}
+              theme={theme}
+            />
+          )}
+        </motion.div>
+      </AnimatePresence>
     </Layout>
   );
 }

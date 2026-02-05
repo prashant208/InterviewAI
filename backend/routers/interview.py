@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from typing import List, Optional, Dict
-from backend.data.store import questions, interview_questions
+from backend.data.store import questions, interview_questions, user_activity
 import time
 import uuid
 import random
@@ -17,6 +17,7 @@ sessions: Dict[str, dict] = {}
 class InterviewStart(BaseModel):
     duration_minutes: int  # 30/45/60
     behavioral_ratio: float = 0.4  # 0.0 - 1.0
+    persona: str = "technical" # friendly, technical, tough
 
 class InterviewAnswer(BaseModel):
     session_id: str
@@ -25,6 +26,18 @@ class InterviewAnswer(BaseModel):
 
 class InterviewNext(BaseModel):
     session_id: str
+
+PERSONA_PROMPTS = {
+    "friendly": "You are a friendly and encouraging interviewer. Ask a supportive yet curious follow-up question.",
+    "technical": "You are a deep-dive technical interviewer. Focus on efficiency, architecture, and low-level details.",
+    "tough": "You are a high-pressure, critical interviewer. Challenge the candidate's assumptions and probe for weaknesses."
+}
+
+INTERRUPTIONS = {
+    "friendly": ["That's interesting, can you tell more?", "How did you feel about that decision?"],
+    "technical": ["What's the Big O complexity?", "How does this scale to 1 million users?", "Can you optimize the memory usage?"],
+    "tough": ["Are you sure about that?", "That seems inefficient, explain why.", "What if the requirements change entirely?"]
+}
 
 def _local_llm(prompt: str) -> str:
     url = os.getenv("LOCAL_LLM_URL", "http://localhost:11434/api/generate")
@@ -67,14 +80,12 @@ def _pick_question(session: dict) -> dict:
     # fallback: allow repeats if exhausted
     return random.choice(pool)
 
-def _maybe_interrupt(question: dict) -> Optional[str]:
-    if question.get("topic") and random.random() < 0.45:
-        return random.choice([
-            "Can you optimize that?",
-            "What’s the time and space complexity?",
-            "How would you handle edge cases?",
-            "Can you explain your approach at a high level?"
-        ])
+def _maybe_interrupt(session: dict, question: dict) -> Optional[str]:
+    persona = session.get("persona", "technical")
+    threshold = 0.5 if persona == "tough" else 0.3 if persona == "technical" else 0.1
+    
+    if random.random() < threshold:
+        return random.choice(INTERRUPTIONS.get(persona, INTERRUPTIONS["technical"]))
     return None
 
 @router.post("/start")
@@ -91,6 +102,7 @@ async def start_interview(payload: InterviewStart):
         "start_time": now,
         "duration_minutes": payload.duration_minutes,
         "behavioral_ratio": payload.behavioral_ratio,
+        "persona": payload.persona,
         "asked": [],
         "history": []
     }
@@ -111,8 +123,11 @@ async def answer_question(payload: InterviewAnswer):
     if not session:
         raise HTTPException(status_code=404, detail="Session not found")
 
+    persona = session.get("persona", "technical")
+    persona_instruction = PERSONA_PROMPTS.get(persona, PERSONA_PROMPTS["technical"])
+
     prompt = (
-        "You are an interviewer. Based on the question and answer, ask a concise follow-up. "
+        f"{persona_instruction} Based on the question and answer, ask a concise follow-up. "
         "If the answer is strong, probe for depth. If weak, ask for clarification.\n\n"
         f"Question: {payload.question_id}\n"
         f"Answer: {payload.answer_text}\n"
@@ -122,23 +137,29 @@ async def answer_question(payload: InterviewAnswer):
     if not follow_up:
         follow_up = "Can you walk me through your reasoning step by step?"
 
+    feedback_prompt = (
+        "You are an expert interview coach. Provide 1-2 sentences of actionable, immediate feedback on the candidate's last answer. "
+        "Be encouraging but critical where needed.\n\n"
+        f"Question: {payload.question_id}\n"
+        f"Answer: {payload.answer_text}\n"
+        "Feedback:"
+    )
+    feedback = _local_llm(feedback_prompt)
+
     session["history"].append({
         "question_id": payload.question_id,
         "answer": payload.answer_text,
         "follow_up": follow_up,
+        "feedback": feedback,
         "timestamp": time.time()
     })
 
-    interruption = None
-    # Try to infer technical vs behavioral by id prefix
-    if not payload.question_id.startswith("bhv_"):
-        interruption = random.choice([
-            "Can you optimize that?",
-            "What’s the time and space complexity?"
-        ]) if random.random() < 0.5 else None
+
+    interruption = _maybe_interrupt(session, {"id": payload.question_id})
 
     return {
         "follow_up": follow_up,
+        "feedback": feedback,
         "interruption": interruption
     }
 
@@ -155,7 +176,7 @@ async def next_question(payload: InterviewNext):
 
     question = _pick_question(session)
     session["asked"].append(question["id"])
-    interruption = _maybe_interrupt(question)
+    interruption = _maybe_interrupt(session, question)
 
     return {
         "done": False,
@@ -163,3 +184,56 @@ async def next_question(payload: InterviewNext):
         "interruption": interruption,
         "remaining_seconds": remaining
     }
+
+
+
+@router.get("/session/{session_id}")
+async def get_session_report(session_id: str):
+    session = sessions.get(session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    if not session["history"]:
+         return {
+            "session_id": session_id,
+            "summary": "No questions were answered during this session.",
+            "score": 0,
+            "history": []
+        }
+
+    # Generate a summary using LLM
+    history_text = "\n".join([
+        f"Q: {h['question_id']}\nA: {h['answer']}" for h in session["history"]
+    ])
+    
+    summary_prompt = (
+        "You are a senior hiring manager. Provide a high-level summary of the candidate's performance across these questions. "
+        "Highlight 2 strengths and 1 area for improvement. Keep it professional and concise.\n\n"
+        f"Interview History:\n{history_text}\n\n"
+        "Summary Report:"
+    )
+    summary = _local_llm(summary_prompt)
+    if not summary:
+        summary = "The candidate demonstrated solid foundational knowledge across the technical and behavioral domains discussed."
+
+    # Simple mock score calculation
+    score = random.randint(65, 95)
+
+    # Save to user activity for streak/progress tracking
+    user_activity.append({
+        "date": time.strftime("%Y-%m-%d"),
+        "type": "interview",
+        "score": score,
+        "persona": session.get("persona")
+    })
+
+    return {
+        "session_id": session_id,
+        "persona": session.get("persona"),
+        "duration_minutes": session.get("duration_minutes"),
+        "summary": summary,
+        "score": score,
+        "history": session["history"]
+    }
+
+

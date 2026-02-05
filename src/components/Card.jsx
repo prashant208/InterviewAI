@@ -4,32 +4,17 @@ const Card = ({ title, description, icon, onClick, onBookmark, isBookmarked, chi
     return (
         <div
             onClick={onClick}
+            className={`glass ${onClick ? 'glass-hover' : ''} ${className}`}
             style={{
-                background: 'var(--color-bg-card)',
-                borderRadius: 'var(--radius-md)',
+                borderRadius: 'var(--radius-lg)',
                 padding: 'var(--spacing-lg)',
-                border: '1px solid var(--color-border)',
                 cursor: onClick ? 'pointer' : 'default',
-                transition: 'transform 0.2s ease, border-color 0.2s ease',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 'var(--spacing-sm)',
-                backdropFilter: 'blur(10px)',
-                WebkitBackdropFilter: 'blur(10px)',
-                position: 'relative' // For absolute positioning of bookmark
-            }}
-            className={className}
-            onMouseEnter={(e) => {
-                if (onClick) {
-                    e.currentTarget.style.transform = 'translateY(-4px)';
-                    e.currentTarget.style.borderColor = 'var(--color-accent-primary)';
-                }
-            }}
-            onMouseLeave={(e) => {
-                if (onClick) {
-                    e.currentTarget.style.transform = 'none';
-                    e.currentTarget.style.borderColor = 'var(--color-border)';
-                }
+                position: 'relative',
+                height: '100%',
+                transition: 'var(--transition-base)'
             }}
         >
             {onBookmark && (
@@ -40,30 +25,35 @@ const Card = ({ title, description, icon, onClick, onBookmark, isBookmarked, chi
                     }}
                     style={{
                         position: 'absolute',
-                        top: '1rem',
-                        right: '1rem',
-                        background: 'transparent',
-                        border: 'none',
-                        color: isBookmarked ? '#F59E0B' : 'var(--color-text-secondary)',
-                        fontSize: '1.2rem',
-                        cursor: 'pointer',
+                        top: '1.25rem',
+                        right: '1.25rem',
+                        background: 'var(--color-input-bg)',
+                        width: '32px',
+                        height: '32px',
+                        borderRadius: 'var(--radius-full)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        border: '1px solid var(--color-border)',
+                        color: isBookmarked ? 'var(--color-warning)' : 'var(--color-text-secondary)',
+                        fontSize: '1rem',
                         zIndex: 2,
-                        transition: 'transform 0.2s'
                     }}
-                    onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.2)'}
-                    onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
-                    title={isBookmarked ? "Remove from Todo" : "Add to Todo"}
+                    title={isBookmarked ? "Remove Bookmark" : "Add Bookmark"}
                 >
                     {isBookmarked ? '★' : '☆'}
                 </button>
             )}
 
-            {icon && <div style={{ fontSize: '2rem', marginBottom: 'var(--spacing-xs)' }}>{icon}</div>}
-            {title && <h3 style={{ fontSize: 'var(--font-size-lg)', color: 'var(--color-text-primary)' }}>{title}</h3>}
-            {description && <p style={{ color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>{description}</p>}
+            {icon && <div style={{ fontSize: '2.5rem', marginBottom: 'var(--spacing-xs)' }}>{icon}</div>}
+            <div style={{ flex: 1 }}>
+                {title && <h3 style={{ fontSize: 'var(--font-size-lg)', color: 'var(--color-text-primary)', fontWeight: 700, marginBottom: '0.5rem' }}>{title}</h3>}
+                {description && <p style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--font-size-sm)', lineHeight: 1.6 }}>{description}</p>}
+            </div>
             {children}
         </div>
     );
 };
+
 
 export default Card;

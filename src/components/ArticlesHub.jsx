@@ -30,7 +30,7 @@ const ArticlesHub = () => {
                     style={{
                         background: activeDomain === 'all' ? 'var(--color-accent-primary)' : 'transparent',
                         border: '1px solid var(--color-border)',
-                        color: activeDomain === 'all' ? '#0b0b0e' : 'var(--color-text-secondary)',
+                        color: activeDomain === 'all' ? 'var(--color-on-accent)' : 'var(--color-text-secondary)',
                         padding: '0.35rem 0.75rem',
                         borderRadius: '999px',
                         cursor: 'pointer'
@@ -45,7 +45,7 @@ const ArticlesHub = () => {
                         style={{
                             background: activeDomain === domain.id ? 'var(--color-accent-primary)' : 'transparent',
                             border: '1px solid var(--color-border)',
-                            color: activeDomain === domain.id ? '#0b0b0e' : 'var(--color-text-secondary)',
+                            color: activeDomain === domain.id ? 'var(--color-on-accent)' : 'var(--color-text-secondary)',
                             padding: '0.35rem 0.75rem',
                             borderRadius: '999px',
                             cursor: 'pointer'
@@ -108,7 +108,7 @@ const ArticlesHub = () => {
                                                 fontSize: '0.7rem',
                                                 padding: '0.2rem 0.5rem',
                                                 borderRadius: '999px',
-                                                background: 'rgba(255,255,255,0.08)',
+                                                background: 'var(--color-pill-bg)',
                                                 color: 'var(--color-text-secondary)'
                                             }}
                                         >

@@ -330,3 +330,11 @@ roadmap = {
         }
     ]
 }
+
+# User activity logs for progress tracking
+user_activity = [
+    {"date": "2024-05-01", "type": "interview", "score": 72, "persona": "technical"},
+    {"date": "2024-05-03", "type": "interview", "score": 78, "persona": "friendly"},
+    {"date": "2024-05-04", "type": "practice", "count": 5},
+    {"date": "2024-05-05", "type": "interview", "score": 85, "persona": "tough"},
+]

@@ -24,11 +24,16 @@ export const runCode = async (code, questionId, language = 'python') => {
 
 export const fetchUserDashboard = async () => {
     const response = await fetch(`${API_BASE_URL}/user/dashboard`);
-    if (!response.ok) {
-        throw new Error('Failed to fetch dashboard data');
-    }
+    if (!response.ok) throw new Error('Failed to fetch dashboard stats');
     return response.json();
 };
+
+export const fetchUserActivity = async () => {
+    const response = await fetch(`${API_BASE_URL}/user/activity`);
+    if (!response.ok) throw new Error('Failed to fetch user activity');
+    return response.json();
+};
+
 
 export const fetchRoadmap = async (roleId) => {
     const response = await fetch(`${API_BASE_URL}/roadmap/${roleId}`);
@@ -68,7 +73,7 @@ export const resetSkillGap = async () => {
     return response.json();
 };
 
-export const startInterview = async (durationMinutes, behavioralRatio) => {
+export const startInterview = async (durationMinutes, behavioralRatio, persona = 'technical') => {
     const response = await fetch(`${API_BASE_URL}/interview/start`, {
         method: 'POST',
         headers: {
@@ -77,11 +82,13 @@ export const startInterview = async (durationMinutes, behavioralRatio) => {
         body: JSON.stringify({
             duration_minutes: durationMinutes,
             behavioral_ratio: behavioralRatio,
+            persona: persona
         }),
     });
     if (!response.ok) throw new Error('Failed to start interview');
     return response.json();
 };
+
 
 export const answerInterview = async (sessionId, questionId, answerText) => {
     const response = await fetch(`${API_BASE_URL}/interview/answer`, {
@@ -110,6 +117,13 @@ export const nextInterview = async (sessionId) => {
     if (!response.ok) throw new Error('Failed to fetch next question');
     return response.json();
 };
+
+export const fetchSessionReport = async (sessionId) => {
+    const response = await fetch(`${API_BASE_URL}/interview/session/${sessionId}`);
+    if (!response.ok) throw new Error('Failed to fetch session report');
+    return response.json();
+};
+
 
 export const fetchBookmarks = async () => {
     const response = await fetch(`${API_BASE_URL}/user/bookmarks`);

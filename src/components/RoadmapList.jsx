@@ -32,7 +32,7 @@ const RoadmapList = ({ tracks, onSelect }) => {
                                         fontSize: '0.7rem',
                                         padding: '0.2rem 0.45rem',
                                         borderRadius: '999px',
-                                        background: 'rgba(255,255,255,0.08)',
+                                        background: 'var(--color-pill-bg)',
                                         color: 'var(--color-text-secondary)'
                                     }}
                                 >

@@ -24,7 +24,7 @@ const LanguageDropdown = ({ languages, currentLanguage, onSelect }) => {
             <button
                 onClick={() => setIsOpen(!isOpen)}
                 style={{
-                    background: 'rgba(255,255,255,0.05)',
+                    background: 'var(--color-dropdown-bg)',
                     border: '1px solid var(--color-border)',
                     borderRadius: '6px',
                     color: 'var(--color-text-primary)',
@@ -39,11 +39,11 @@ const LanguageDropdown = ({ languages, currentLanguage, onSelect }) => {
                     transition: 'all 0.2s ease'
                 }}
                 onMouseEnter={(e) => {
-                    e.currentTarget.style.background = 'rgba(255,255,255,0.1)';
+                    e.currentTarget.style.background = 'var(--color-dropdown-hover)';
                     e.currentTarget.style.borderColor = 'var(--color-text-secondary)';
                 }}
                 onMouseLeave={(e) => {
-                    e.currentTarget.style.background = 'rgba(255,255,255,0.05)';
+                    e.currentTarget.style.background = 'var(--color-dropdown-bg)';
                     e.currentTarget.style.borderColor = 'var(--color-border)';
                 }}
             >
@@ -64,7 +64,7 @@ const LanguageDropdown = ({ languages, currentLanguage, onSelect }) => {
                     position: 'absolute',
                     top: '110%',
                     left: 0,
-                    background: '#252526', // VSCode dropdown bg color
+                    background: 'var(--color-editor-panel)',
                     border: '1px solid var(--color-border)',
                     borderRadius: '6px',
                     padding: '4px',
@@ -82,8 +82,8 @@ const LanguageDropdown = ({ languages, currentLanguage, onSelect }) => {
                             style={{
                                 padding: '0.5rem 0.8rem',
                                 fontSize: '0.9rem',
-                                color: lang.id === currentLanguage ? '#ffffff' : '#cccccc',
-                                background: lang.id === currentLanguage ? '#37373d' : 'transparent',
+                                color: lang.id === currentLanguage ? 'var(--color-text-primary)' : 'var(--color-text-secondary)',
+                                background: lang.id === currentLanguage ? 'var(--color-editor-panel-active)' : 'transparent',
                                 borderRadius: '4px',
                                 cursor: 'pointer',
                                 display: 'flex',
@@ -91,7 +91,7 @@ const LanguageDropdown = ({ languages, currentLanguage, onSelect }) => {
                                 gap: '0.5rem'
                             }}
                             onMouseEnter={(e) => {
-                                if (lang.id !== currentLanguage) e.currentTarget.style.background = '#2a2d2e';
+                                if (lang.id !== currentLanguage) e.currentTarget.style.background = 'var(--color-editor-panel-hover)';
                             }}
                             onMouseLeave={(e) => {
                                 if (lang.id !== currentLanguage) e.currentTarget.style.background = 'transparent';
@@ -111,7 +111,7 @@ const LanguageDropdown = ({ languages, currentLanguage, onSelect }) => {
     );
 };
 
-const CodeEditor = ({ initialCode, questionId, allowedLanguages, onCodeChange }) => {
+const CodeEditor = ({ initialCode, questionId, allowedLanguages, onCodeChange, theme = 'dark' }) => {
     const allLanguages = [
         { id: 'python', label: 'Python', filename: 'main.py' },
         { id: 'javascript', label: 'JavaScript', filename: 'main.js' },
@@ -191,14 +191,14 @@ const CodeEditor = ({ initialCode, questionId, allowedLanguages, onCodeChange })
             border: '1px solid var(--color-border)',
             borderRadius: 'var(--radius-md)',
             overflow: 'hidden',
-            background: '#1e1e1e',
+            background: 'var(--color-editor-bg)',
             boxShadow: '0 10px 30px rgba(0,0,0,0.3)',
         }}>
             {/* Header / Toolbar */}
             <div style={{
                 padding: '0.6rem 1rem',
-                background: '#252526', // VS Code Header color
-                borderBottom: '1px solid #333',
+                background: 'var(--color-editor-panel)',
+                borderBottom: '1px solid var(--color-editor-border)',
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center'
@@ -218,7 +218,7 @@ const CodeEditor = ({ initialCode, questionId, allowedLanguages, onCodeChange })
                     ) : (
                         <span style={{
                             fontSize: '0.9rem',
-                            color: '#ccc',
+                            color: 'var(--color-text-secondary)',
                             fontFamily: 'monospace',
                             display: 'flex',
                             alignItems: 'center',
@@ -274,7 +274,7 @@ const CodeEditor = ({ initialCode, questionId, allowedLanguages, onCodeChange })
                     height="450px"
                     language={language}
                     value={codeByLanguage[language]}
-                    theme="vs-dark"
+                    theme={theme === 'light' ? 'vs' : 'vs-dark'}
                     onChange={(value) => {
                         onCodeChange?.(value ?? '');
                         setCodeByLanguage((prev) => ({
@@ -298,18 +298,18 @@ const CodeEditor = ({ initialCode, questionId, allowedLanguages, onCodeChange })
 
             {/* Terminal / Output Area */}
             <div style={{
-                borderTop: '1px solid #333',
-                background: '#1e1e1e',
+                borderTop: '1px solid var(--color-editor-border)',
+                background: 'var(--color-editor-bg)',
                 display: 'flex',
                 flexDirection: 'column'
             }}>
                 <div style={{
                     padding: '0.5rem 1rem',
-                    background: '#252526',
-                    borderBottom: '1px solid #2b2b2b',
+                    background: 'var(--color-editor-panel)',
+                    borderBottom: '1px solid var(--color-editor-border)',
                     fontSize: '0.75rem',
                     textTransform: 'uppercase',
-                    color: '#858585',
+                    color: 'var(--color-editor-text-muted)',
                     fontWeight: 600,
                     letterSpacing: '0.05em',
                     display: 'flex',
@@ -326,17 +326,17 @@ const CodeEditor = ({ initialCode, questionId, allowedLanguages, onCodeChange })
                     minHeight: '120px',
                     maxHeight: '300px',
                     overflowY: 'auto',
-                    background: '#1e1e1e',
-                    color: '#e0e0e0'
+                    background: 'var(--color-editor-bg)',
+                    color: 'var(--color-editor-text)'
                 }}>
                     {isLoading && (
-                        <div style={{ color: '#aaa', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                        <div style={{ color: 'var(--color-editor-text-muted)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                             <span>Compiling and executing...</span>
                         </div>
                     )}
 
                     {error && (
-                        <div style={{ color: '#f85149', whiteSpace: 'pre-wrap' }}>
+                        <div style={{ color: 'var(--color-error)', whiteSpace: 'pre-wrap' }}>
                             <div style={{ marginBottom: '0.5rem', fontWeight: 'bold' }}>❌ Execution Error:</div>
                             {error}
                         </div>
@@ -344,13 +344,13 @@ const CodeEditor = ({ initialCode, questionId, allowedLanguages, onCodeChange })
 
                     {output && (
                         <div>
-                            <div style={{ color: '#3fb950', marginBottom: '0.5rem', fontSize: '0.8rem' }}>✔ Execution Successful</div>
-                            <pre style={{ margin: 0, whiteSpace: 'pre-wrap', color: '#e0e0e0' }}>{output}</pre>
+                            <div style={{ color: 'var(--color-success)', marginBottom: '0.5rem', fontSize: '0.8rem' }}>✔ Execution Successful</div>
+                            <pre style={{ margin: 0, whiteSpace: 'pre-wrap', color: 'var(--color-editor-text)' }}>{output}</pre>
                         </div>
                     )}
 
                     {!isLoading && !error && !output && (
-                        <div style={{ color: '#555', fontStyle: 'italic' }}>
+                        <div style={{ color: 'var(--color-text-secondary)', fontStyle: 'italic' }}>
                             // Run code to see output here...
                         </div>
                     )}
